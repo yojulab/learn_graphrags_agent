@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
 
 
 def _load(name: str, filename: str):
@@ -35,3 +36,4 @@ def test_ch03_expert():
     assert sc["iterations"] <= sc["max_iterations"]
     assert bc["status"] == "circuit_breaker_triggered"
     assert bc["iterations"] == bc["max_iterations"]
+    assert (REPO_ROOT / "data/outputs/ch03_agentic_rag.json").is_file()

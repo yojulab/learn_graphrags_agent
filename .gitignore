@@ -14,3 +14,7 @@ archive/
 
 .env
 !dockers/.env
+
+# Lecture runtime outputs (keep committed data/ assets tracked)
+data/outputs/
+.pytest_cache/

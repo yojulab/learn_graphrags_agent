@@ -199,23 +199,32 @@ cd dockers
 ./run.sh exec app pytest -v
 ```
 
-로컬 검증:
+로컬 검증 (`PYTHONPATH` 불필요):
 ```bash
-PYTHONPATH=. /tmp/lecture_venv/bin/pytest chapters -v
+/tmp/lecture_venv/bin/python -m shared.lecture_data
+env -u PYTHONPATH /tmp/lecture_venv/bin/python chapters/ch01_classic_rdb_join_rdf_linear_chain/02_expert.py
+/tmp/lecture_venv/bin/pytest chapters -v
 python3 run_test.py
 ```
+
+### 데이터셋 구조 (`data/`)
+| 경로 | 용도 | Git 추적 |
+| :--- | :--- | :--- |
+| `data/kg/architecture_incidents.jsonl` | 마이크로서비스·DB·인시던트 멀티홉 문서 12건 | 추적 |
+| `data/kg/seed_triples_and_queries.json` | 시드 RDF 트리플·엔티티 별칭·멀티홉/폴백 질의 | 추적 |
+| `data/outputs/` | 챕터 실행 산출물 (`ch01_rdb_rdf.json` ~ `ch04_waterfall.json`) | `.gitignore` |
 
 ### 트랙 비교
 | 트랙 | 파일 | 목적 | 특징 |
 | :--- | :--- | :--- | :--- |
-| 입문자용 (Beginner) | `01_beginner.py` | 핵심 개념 최소 동작 | ~40~70줄, `run_beginner() -> dict` |
-| 실무형 (Expert) | `02_expert.py` | 프로덕션 상태머신/검증 | Pydantic/dataclass 검증, `run_expert() -> dict` |
+| 입문자용 (Beginner) | `01_beginner.py` | 핵심 개념 최소 동작 | `sys.path` 부트스트랩 포함, 직접 실행 가능 |
+| 실무형 (Expert) | `02_expert.py` | 프로덕션 상태머신/검증 | 디스크 데이터 로드 및 `data/outputs/` 저장 |
 | 최소 노트북 | `lab_minimal.ipynb` | 비교 실습 | nbformat v4, 3~4셀 |
 
 ### 챕터 목록
-| 챕터 | 디렉터리 | 핵심 주제 |
-| :--- | :--- | :--- |
-| **Ch01** | `chapters/ch01_classic_rdb_join_rdf_linear_chain/` | SQLite 인메모리 Multi-JOIN vs RDF 트리플 패턴, 단일 선형 체인 실패 시연 |
-| **Ch02** | `chapters/ch02_modern_entity_graph_multihop_rag/` | 엔티티/관계 추출 & 중복 해소(ER), 벡터 시드 + 1~2 hop 서브그래프 하이브리드 GraphRAG |
-| **Ch03** | `chapters/ch03_modern_agentic_crag_selfrag/` | `AgenticRAGState` 조건부 라우팅, CRAG 관련성 평가/재작성, Self-RAG 반성 루프 & 서킷 브레이커 |
-| **Ch04** | `chapters/ch04_modern_production_graphrag_api/` | Hybrid + GraphRAG + Self-RAG + 캐시 + 트레이스 FastAPI 엔드포인트(`/v1/rag/query`, `/health`) & 워터폴 프로파일링 |
+| 챕터 | 디렉터리 | 핵심 주제 | 산출물 |
+| :--- | :--- | :--- | :--- |
+| **Ch01** | `chapters/ch01_classic_rdb_join_rdf_linear_chain/` | SQLite 인메모리 Multi-JOIN vs RDF 트리플 패턴, 단일 선형 체인 실패 시연 | `data/outputs/ch01_rdb_rdf.json` |
+| **Ch02** | `chapters/ch02_modern_entity_graph_multihop_rag/` | 엔티티/관계 추출 & 중복 해소(ER), 벡터 시드 + 1~2 hop 서브그래프 하이브리드 GraphRAG | `data/outputs/ch02_graphrag.json` |
+| **Ch03** | `chapters/ch03_modern_agentic_crag_selfrag/` | `AgenticRAGState` 조건부 라우팅, CRAG 관련성 평가/재작성, Self-RAG 반성 루프 & 서킷 브레이커 | `data/outputs/ch03_agentic_rag.json` |
+| **Ch04** | `chapters/ch04_modern_production_graphrag_api/` | Hybrid + GraphRAG + Self-RAG + 캐시 + 트레이스 FastAPI 엔드포인트(`/v1/rag/query`, `/health`) & 워터폴 프로파일링 | `data/outputs/ch04_waterfall.json` |

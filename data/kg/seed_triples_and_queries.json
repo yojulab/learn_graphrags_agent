@@ -1,0 +1,97 @@
+{
+  "triples": [
+    [
+      "api-gateway",
+      "DEPENDS_ON",
+      "auth-svc"
+    ],
+    [
+      "auth-svc",
+      "DEPENDS_ON",
+      "redis-session"
+    ],
+    [
+      "order-svc",
+      "DEPENDS_ON",
+      "postgres-orders"
+    ],
+    [
+      "postgres-orders",
+      "DEPENDS_ON",
+      "storage-nvme"
+    ],
+    [
+      "billing-svc",
+      "DEPENDS_ON",
+      "payment-svc"
+    ],
+    [
+      "payment-svc",
+      "DEPENDS_ON",
+      "pg-gateway"
+    ],
+    [
+      "rag-agent",
+      "DEPENDS_ON",
+      "search-svc"
+    ],
+    [
+      "search-svc",
+      "DEPENDS_ON",
+      "vector-index"
+    ],
+    [
+      "incident-bot",
+      "DEPENDS_ON",
+      "notify-svc"
+    ],
+    [
+      "notify-svc",
+      "DEPENDS_ON",
+      "kafka-bus"
+    ],
+    [
+      "rag-agent",
+      "DEPENDS_ON",
+      "graph-loader"
+    ],
+    [
+      "graph-loader",
+      "DEPENDS_ON",
+      "neo4j-core"
+    ]
+  ],
+  "entity_aliases": {
+    "API 게이트웨이": "api-gateway",
+    "api_gateway": "api-gateway",
+    "인증 서비스": "auth-svc",
+    "레디스 세션": "redis-session",
+    "RAG 에이전트": "rag-agent",
+    "검색 서비스": "search-svc",
+    "벡터 인덱스": "vector-index"
+  },
+  "queries": [
+    {
+      "id": "q_2hop_gw",
+      "question": "api-gateway가 2-hop으로 의존하는 최종 컴포넌트는?",
+      "seed": "api-gateway",
+      "expected_2hop": [
+        "redis-session"
+      ]
+    },
+    {
+      "id": "q_2hop_rag",
+      "question": "rag-agent 장애의 2-hop 근본 원인은?",
+      "seed": "rag-agent",
+      "expected_2hop": [
+        "vector-index",
+        "neo4j-core"
+      ]
+    },
+    {
+      "id": "q_fallback",
+      "question": "최신 외부 CVE 보안 패치 릴리즈 버전은?",
+      "requires_web_fallback": true
+    }
+  ]
+}

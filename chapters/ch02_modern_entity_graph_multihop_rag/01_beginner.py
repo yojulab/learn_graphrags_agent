@@ -1,48 +1,37 @@
-"""Beginner: Minimal In-Memory LPG Graph & 2-Hop BFS Expansion."""
+"""Beginner demo: LPG graph 2-hop neighborhood expansion from a seed node."""
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
+import sys
+from collections import defaultdict
+from pathlib import Path
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from shared.env_config import print_report, seed_everything
-
-
-def expand_hops(edges: list[tuple[str, str, str]], seed: str, max_hops: int = 2) -> list[tuple[str, str, str]]:
-    adj: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    for s, r, d in edges:
-        adj[s].append((r, d))
-    visited = {seed}
-    queue = deque([(seed, 0)])
-    subgraph: list[tuple[str, str, str]] = []
-    while queue:
-        node, depth = queue.popleft()
-        if depth >= max_hops:
-            continue
-        for rel, nxt in adj.get(node, []):
-            subgraph.append((node, rel, nxt))
-            if nxt not in visited:
-                visited.add(nxt)
-                queue.append((nxt, depth + 1))
-    return subgraph
+from shared.lecture_data import load_seed_triples_and_queries
 
 
 def run_beginner() -> dict[str, Any]:
     seed_everything(42)
-    edges = [
-        ("Giyu", "GUIDES", "Tanjiro"),
-        ("Tanjiro", "TRAINED_BY", "Urokodaki"),
-        ("Tanjiro", "SIBLING_OF", "Nezuko"),
-        ("Urokodaki", "TEACHES", "WaterBreathing"),
-    ]
-    sub = expand_hops(edges, seed="Giyu", max_hops=2)
+    data = load_seed_triples_and_queries()
+    adj: dict[str, list[str]] = defaultdict(list)
+    for s, _, o in data["triples"]:
+        adj[s].append(o)
+
+    seed = "rag-agent"
+    hop1 = sorted(adj[seed])
+    hop2 = sorted({n for h in hop1 for n in adj[h]})
     return {
-        "chapter": "ch02_beginner",
-        "seed": "Giyu",
-        "expanded_edges": sub,
-        "reached_nodes": sorted({d for _, _, d in sub} | {"Giyu"}),
+        "seed": seed,
+        "hop1": hop1,
+        "hop2": hop2,
+        "reached_nodes": sorted(set(hop1) | set(hop2)),
     }
 
 
 if __name__ == "__main__":
-    print_report("Ch02 Beginner - LPG 2-Hop Expansion", run_beginner())
+    print_report("ch02_beginner", run_beginner())

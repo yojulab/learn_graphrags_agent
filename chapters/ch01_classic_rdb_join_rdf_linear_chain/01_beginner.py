@@ -1,51 +1,44 @@
-"""Beginner: SQLite In-Memory Multi-JOIN vs RDF Triple Matching."""
+"""Beginner demo: SQLite 2-hop JOIN vs RDF triple pattern match."""
 
 from __future__ import annotations
 
 import sqlite3
+import sys
+from pathlib import Path
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from shared.env_config import print_report, seed_everything
+from shared.lecture_data import load_seed_triples_and_queries
 
 
 def run_beginner() -> dict[str, Any]:
     seed_everything(42)
+    seed = load_seed_triples_and_queries()
+    triples = [tuple(t) for t in seed["triples"]]
+
     conn = sqlite3.connect(":memory:")
-    conn.executescript(
-        """
-        CREATE TABLE entities (id INTEGER PRIMARY KEY, name TEXT, role TEXT);
-        CREATE TABLE relations (src_id INTEGER, rel TEXT, dst_id INTEGER);
-        INSERT INTO entities VALUES (1, 'Tanjiro', 'Slayer'), (2, 'Nezuko', 'Demon'), (3, 'Urokodaki', 'Trainer');
-        INSERT INTO relations VALUES (1, 'SIBLING_OF', 2), (3, 'TRAINS', 1);
-        """
-    )
-    rows = conn.execute(
-        """
-        SELECT e1.name, r1.rel, e2.name, r2.rel, e3.name
-        FROM relations r1
-        JOIN entities e1 ON r1.src_id = e1.id
-        JOIN entities e2 ON r1.dst_id = e2.id
-        JOIN relations r2 ON r2.src_id = e2.id
-        JOIN entities e3 ON r2.dst_id = e3.id
-        WHERE e1.name = 'Urokodaki'
-        """
+    conn.execute("CREATE TABLE edges (src TEXT, rel TEXT, dst TEXT)")
+    conn.executemany("INSERT INTO edges VALUES (?, ?, ?)", triples)
+    sql_rows = conn.execute(
+        "SELECT e2.dst FROM edges e1 JOIN edges e2 ON e1.dst = e2.src WHERE e1.src = 'api-gateway'"
     ).fetchall()
+    sql_targets = sorted({r[0] for r in sql_rows})
     conn.close()
 
-    triples = [
-        ("Urokodaki", "TRAINS", "Tanjiro"),
-        ("Tanjiro", "SIBLING_OF", "Nezuko"),
-    ]
-    rdf_hop1 = [o for s, p, o in triples if s == "Urokodaki" and p == "TRAINS"]
-    rdf_hop2 = [o for s, p, o in triples if s in rdf_hop1 and p == "SIBLING_OF"]
+    hop1 = {o for s, _, o in triples if s == "api-gateway"}
+    rdf_targets = sorted({o for s, _, o in triples if s in hop1})
 
     return {
-        "chapter": "ch01_beginner",
-        "sqlite_2hop_rows": [list(r) for r in rows],
-        "rdf_2hop_targets": rdf_hop2,
-        "results_match": bool(rows) and rows[0][4] in rdf_hop2,
+        "triple_count": len(triples),
+        "sql_2hop_targets": sql_targets,
+        "rdf_2hop_targets": rdf_targets,
+        "results_match": sql_targets == rdf_targets,
     }
 
 
 if __name__ == "__main__":
-    print_report("Ch01 Beginner - SQLite JOIN vs RDF Triple", run_beginner())
+    print_report("ch01_beginner", run_beginner())

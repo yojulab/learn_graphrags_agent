@@ -20,8 +20,13 @@
 ```bash
 cd dockers
 ./run.sh --profile lecture up -d --build
+./run.sh exec app python -m shared.lecture_data
 ./run.sh exec app pytest -v
 ```
+
+### 데이터셋 및 산출물
+- 커밋된 오프라인 데이터: `data/kg/architecture_incidents.jsonl`, `data/kg/seed_triples_and_queries.json`
+- 실행 산출물(Git 무시): `data/outputs/` (`ch01_rdb_rdf.json` ~ `ch04_waterfall.json`)
 
 ### 트러블슈팅
 - `.env`가 없는 환경에서는 `.env.docker`가 자동으로 사용되어 오프라인 `lecture` 컨테이너를 즉시 기동할 수 있습니다.

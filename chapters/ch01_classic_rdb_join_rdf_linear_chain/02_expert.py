@@ -1,120 +1,89 @@
-"""Expert: Multi-Hop RDB JOIN vs RDF Pattern Matching & Linear RAG Chain Failure Demo."""
+"""Expert demo: SQLite multi-JOIN vs RDF triple match vs single-shot linear RAG failure."""
 
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+import sys
+from pathlib import Path
 from typing import Any
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from shared.env_config import measure_latency, print_report, seed_everything
+from shared.lecture_data import load_incidents, load_seed_triples_and_queries, save_output_json
 
 
-@dataclass(frozen=True)
-class Triple:
-    subject: str
-    predicate: str
-    obj: str
-
-
-def query_sqlite_multihop(seed_entity: str) -> list[tuple[str, str, str]]:
+def _sqlite_2hop(triples: list[tuple[str, str, str]], seed_node: str) -> list[str]:
     conn = sqlite3.connect(":memory:")
-    conn.executescript(
-        """
-        CREATE TABLE node (id INTEGER PRIMARY KEY, name TEXT, label TEXT);
-        CREATE TABLE edge (src INTEGER, rel TEXT, dst INTEGER);
-        INSERT INTO node VALUES
-            (1, 'Tanjiro', 'Human'),
-            (2, 'Nezuko', 'Demon'),
-            (3, 'Urokodaki', 'Human'),
-            (4, 'WaterBreathing', 'Skill'),
-            (5, 'Giyu', 'Hashira');
-        INSERT INTO edge VALUES
-            (5, 'GUIDES', 1),
-            (1, 'TRAINED_BY', 3),
-            (3, 'TEACHES', 4),
-            (1, 'SIBLING_OF', 2);
-        """
-    )
+    conn.execute("CREATE TABLE edges (src TEXT, rel TEXT, dst TEXT)")
+    conn.executemany("INSERT INTO edges VALUES (?, ?, ?)", triples)
     rows = conn.execute(
         """
-        SELECT n1.name, n2.name, n3.name
-        FROM edge e1
-        JOIN node n1 ON e1.src = n1.id
-        JOIN node n2 ON e1.dst = n2.id
-        JOIN edge e2 ON e2.src = n2.id
-        JOIN node n3 ON e2.dst = n3.id
-        WHERE n1.name = ?
-        ORDER BY n2.name, n3.name
+        SELECT DISTINCT e2.dst
+        FROM edges e1
+        JOIN edges e2 ON e1.dst = e2.src
+        WHERE e1.src = ? AND e1.rel = 'DEPENDS_ON' AND e2.rel = 'DEPENDS_ON'
         """,
-        (seed_entity,),
+        (seed_node,),
     ).fetchall()
     conn.close()
-    return [(r[0], r[1], r[2]) for r in rows]
+    return sorted(r[0] for r in rows)
 
 
-def match_rdf_2hop(triples: list[Triple], start_node: str) -> list[tuple[str, str, str]]:
-    hop1 = [t for t in triples if t.subject == start_node]
-    paths: list[tuple[str, str, str]] = []
-    for t1 in hop1:
-        for t2 in triples:
-            if t2.subject == t1.obj:
-                paths.append((t1.subject, t1.obj, t2.obj))
-    return sorted(paths)
+def _rdf_2hop(triples: list[tuple[str, str, str]], seed_node: str) -> list[str]:
+    hop1 = {o for s, p, o in triples if s == seed_node and p == "DEPENDS_ON"}
+    return sorted({o for s, p, o in triples if s in hop1 and p == "DEPENDS_ON"})
 
 
-def linear_rag_chain(query: str, corpus: dict[str, str], required_entities: set[str]) -> dict[str, Any]:
-    """Single-shot Retrieve -> Generate chain with no retry or graph expansion."""
-    q_words = set(query.lower().split())
-    scored = sorted(
-        ((doc_id, len(q_words & set(text.lower().split()))) for doc_id, text in corpus.items()),
-        key=lambda x: (-x[1], x[0]),
+def _linear_rag_top1_failure(incidents: list[dict[str, Any]], query: str, expected_targets: list[str]) -> dict[str, Any]:
+    """Single-shot top-1 lexical RAG fails to bridge 2-hop root causes."""
+    q_terms = set(query.lower().split())
+    best = max(
+        incidents,
+        key=lambda d: len(q_terms & set((d["service"] + " " + d["summary"]).lower().split())),
     )
-    # Single-shot top-1 retrieval often misses the bridge document
-    top1_id = scored[0][0]
-    context = corpus[top1_id]
-    found = {ent for ent in required_entities if ent.lower() in context.lower()}
-    missing = sorted(required_entities - found)
+    hit_targets = [t for t in expected_targets if t in best["summary"]]
+    coverage = len(hit_targets) / max(len(expected_targets), 1)
     return {
-        "retrieved_doc": top1_id,
-        "found_entities": sorted(found),
-        "missing_entities": missing,
-        "answer_complete": len(missing) == 0,
-        "coverage": round(len(found) / max(len(required_entities), 1), 4),
+        "retrieved_doc": best["doc_id"],
+        "retrieved_summary": best["summary"],
+        "expected_2hop": expected_targets,
+        "hit_targets": hit_targets,
+        "coverage": round(coverage, 4),
+        "answer_complete": coverage == 1.0,
     }
 
 
 def run_expert() -> dict[str, Any]:
     seed_everything(42)
-    triples = [
-        Triple("Giyu", "GUIDES", "Tanjiro"),
-        Triple("Tanjiro", "TRAINED_BY", "Urokodaki"),
-        Triple("Urokodaki", "TEACHES", "WaterBreathing"),
-        Triple("Tanjiro", "SIBLING_OF", "Nezuko"),
-    ]
-    timings: dict[str, float] = {}
-    with measure_latency("sqlite_join_ms", timings):
-        sqlite_paths = query_sqlite_multihop("Giyu")
-    with measure_latency("rdf_match_ms", timings):
-        rdf_paths = match_rdf_2hop(triples, "Giyu")
+    incidents = load_incidents()
+    seed = load_seed_triples_and_queries()
+    triples = [tuple(t) for t in seed["triples"]]
 
-    corpus = {
-        "doc_a": "Giyu guides Tanjiro toward the Demon Slayer Corps.",
-        "doc_b": "Tanjiro is trained by Urokodaki in the mountains.",
-        "doc_c": "Urokodaki teaches WaterBreathing style.",
-    }
-    query = "Who guides Tanjiro and what style does his mentor teach?"
-    required = {"Giyu", "Tanjiro", "Urokodaki", "WaterBreathing"}
-    linear_result = linear_rag_chain(query, corpus, required)
+    with measure_latency("ch01_rdb_rdf") as timer:
+        rdb_res = _sqlite_2hop(triples, "rag-agent")
+        rdf_res = _rdf_2hop(triples, "rag-agent")
+        linear_fail = _linear_rag_top1_failure(
+            incidents,
+            "rag-agent 장애의 2-hop 근본 원인은?",
+            ["vector-index", "neo4j-core"],
+        )
 
-    return {
-        "chapter": "ch01_expert",
-        "sqlite_2hop_paths": sqlite_paths,
-        "rdf_2hop_paths": rdf_paths,
-        "backends_agree": sqlite_paths == rdf_paths,
-        "linear_rag_failure_demo": linear_result,
-        "timings_ms": timings,
+    result = {
+        "incident_doc_count": len(incidents),
+        "triple_count": len(triples),
+        "sqlite_2hop_rag_agent": rdb_res,
+        "rdf_2hop_rag_agent": rdf_res,
+        "backends_agree": rdb_res == rdf_res,
+        "linear_rag_failure_demo": linear_fail,
+        "elapsed_ms": timer["ms"],
     }
+    out_path = save_output_json("ch01_rdb_rdf.json", result)
+    result["output_file"] = str(out_path.relative_to(_REPO_ROOT))
+    return result
 
 
 if __name__ == "__main__":
-    print_report("Ch01 Expert - RDB JOIN vs RDF & Linear RAG Failure", run_expert())
+    print_report("ch01_expert", run_expert())

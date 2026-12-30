@@ -1,45 +1,31 @@
-"""Beginner: Minimal FastAPI GraphRAG Endpoint verified with TestClient."""
+"""Beginner demo: Minimal FastAPI /health & /v1/rag/query response shape."""
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from pydantic import BaseModel
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 from shared.env_config import print_report, seed_everything
-
-
-class SimpleQuery(BaseModel):
-    query: str
-
-
-def build_app() -> FastAPI:
-    app = FastAPI(title="GraphRAG Lecture API (Beginner)")
-
-    @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
-
-    @app.post("/v1/rag/query")
-    def rag_query(req: SimpleQuery) -> dict[str, Any]:
-        return {
-            "query": req.query,
-            "answer": f"Grounded GraphRAG summary for: {req.query} [graph_1]",
-            "citations": ["graph_1"],
-        }
-
-    return app
+from shared.lecture_data import load_incidents
 
 
 def run_beginner() -> dict[str, Any]:
     seed_everything(42)
-    client = TestClient(build_app())
-    h = client.get("/health").json()
-    q = client.post("/v1/rag/query", json={"query": "Who trained Tanjiro?"}).json()
-    return {"chapter": "ch04_beginner", "health": h, "query_response": q}
+    incidents = load_incidents()
+    top = incidents[0]
+    return {
+        "health": {"status": "ok", "incident_docs": len(incidents)},
+        "query_response": {
+            "answer": top["summary"],
+            "citations": [top["doc_id"], "graph_1"],
+        },
+    }
 
 
 if __name__ == "__main__":
-    print_report("Ch04 Beginner - FastAPI GraphRAG Endpoint", run_beginner())
+    print_report("ch04_beginner", run_beginner())

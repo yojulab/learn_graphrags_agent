@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
 
 
 def _load(name: str, filename: str):
@@ -38,3 +39,4 @@ def test_ch04_expert():
     assert len(r1["trace_id"]) == 32
     assert "graph_expand_ms" in r1["latency_waterfall_ms"]
     assert res["recorded_trace_count"] == 2
+    assert (REPO_ROOT / "data/outputs/ch04_waterfall.json").is_file()

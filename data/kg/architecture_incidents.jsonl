@@ -1,0 +1,12 @@
+{"doc_id": "inc-01", "service": "api-gateway", "depends_on": "auth-svc", "incident": "INC-101", "summary": "api-gateway 라우팅 지연이 auth-svc 토큰 검증 병목으로 발생했습니다."}
+{"doc_id": "inc-02", "service": "auth-svc", "depends_on": "redis-session", "incident": "INC-101", "summary": "auth-svc가 redis-session 커넥션 풀 고갈로 504 타임아웃을 반환했습니다."}
+{"doc_id": "inc-03", "service": "order-svc", "depends_on": "postgres-orders", "incident": "INC-102", "summary": "order-svc 주문 생성이 postgres-orders 락 경합으로 지연되었습니다."}
+{"doc_id": "inc-04", "service": "postgres-orders", "depends_on": "storage-nvme", "incident": "INC-102", "summary": "postgres-orders 체크포인트 스파이크가 storage-nvme IOPS 포화를 유발했습니다."}
+{"doc_id": "inc-05", "service": "payment-svc", "depends_on": "pg-gateway", "incident": "INC-103", "summary": "payment-svc 결제 승인이 외부 pg-gateway 응답 지연으로 재시도 폭주를 겪었습니다."}
+{"doc_id": "inc-06", "service": "billing-svc", "depends_on": "payment-svc", "incident": "INC-103", "summary": "billing-svc 정산 배치가 payment-svc 지연의 연쇄 영향으로 실패했습니다."}
+{"doc_id": "inc-07", "service": "search-svc", "depends_on": "vector-index", "incident": "INC-104", "summary": "search-svc 하이브리드 질의가 vector-index HNSW efSearch 과설정으로 느려졌습니다."}
+{"doc_id": "inc-08", "service": "rag-agent", "depends_on": "search-svc", "incident": "INC-104", "summary": "rag-agent 응답 품질이 search-svc 타임아웃 폴백 때문에 저하되었습니다."}
+{"doc_id": "inc-09", "service": "notify-svc", "depends_on": "kafka-bus", "incident": "INC-105", "summary": "notify-svc 알림 발송 지연이 kafka-bus 컨슈머 리밸런싱으로 발생했습니다."}
+{"doc_id": "inc-10", "service": "incident-bot", "depends_on": "notify-svc", "incident": "INC-105", "summary": "incident-bot 온콜 호출이 notify-svc 큐 적체로 4분 지연되었습니다."}
+{"doc_id": "inc-11", "service": "graph-loader", "depends_on": "neo4j-core", "incident": "INC-106", "summary": "graph-loader 배치 적재가 neo4j-core 힙 부족으로 중단되었습니다."}
+{"doc_id": "inc-12", "service": "rag-agent", "depends_on": "graph-loader", "incident": "INC-106", "summary": "rag-agent 2-hop 컨텍스트가 graph-loader 지연으로 구버전을 참조했습니다."}
