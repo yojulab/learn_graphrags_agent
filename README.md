@@ -178,3 +178,44 @@ uvicorn src.web_app.main:app --host 0.0.0.0 --port 8000 --reload
 - [system_prompt.md](file:///apps/learn_graphrags_agent/docs/agent/system_prompt.md): 런타임 시스템 프롬프트 및 가드레일 지침
 - [AGENTS.md](file:///apps/learn_graphrags_agent/AGENTS.md): 에이전트 행동 강령 및 표준 지침
 - [GEMINI.md](file:///apps/learn_graphrags_agent/GEMINI.md): 하네스 헌장 및 10대 골든 룰
+
+---
+
+## Lecture Chapters (chapters/ch01~ch04)
+
+외부 DB(Neo4j/Postgres) 데몬이나 유료 API 키 없이 **100% 오프라인**으로 실행되는 Knowledge Graph & Agentic RAG 실습 트랙입니다.
+
+```mermaid
+flowchart LR
+    A[Ch01: RDB JOIN vs RDF / Linear Chain] --> B[Ch02: LPG Entity Graph & Multi-hop RAG]
+    B --> C[Ch03: Agentic CRAG & Self-RAG State Graph]
+    C --> D[Ch04: Production FastAPI GraphRAG & Latency Waterfall]
+```
+
+### Docker 3단계 빠른 시작 (`lecture` 프로필)
+```bash
+cd dockers
+./run.sh --profile lecture up -d --build
+./run.sh exec app pytest -v
+```
+
+로컬 검증:
+```bash
+PYTHONPATH=. /tmp/lecture_venv/bin/pytest chapters -v
+python3 run_test.py
+```
+
+### 트랙 비교
+| 트랙 | 파일 | 목적 | 특징 |
+| :--- | :--- | :--- | :--- |
+| 입문자용 (Beginner) | `01_beginner.py` | 핵심 개념 최소 동작 | ~40~70줄, `run_beginner() -> dict` |
+| 실무형 (Expert) | `02_expert.py` | 프로덕션 상태머신/검증 | Pydantic/dataclass 검증, `run_expert() -> dict` |
+| 최소 노트북 | `lab_minimal.ipynb` | 비교 실습 | nbformat v4, 3~4셀 |
+
+### 챕터 목록
+| 챕터 | 디렉터리 | 핵심 주제 |
+| :--- | :--- | :--- |
+| **Ch01** | `chapters/ch01_classic_rdb_join_rdf_linear_chain/` | SQLite 인메모리 Multi-JOIN vs RDF 트리플 패턴, 단일 선형 체인 실패 시연 |
+| **Ch02** | `chapters/ch02_modern_entity_graph_multihop_rag/` | 엔티티/관계 추출 & 중복 해소(ER), 벡터 시드 + 1~2 hop 서브그래프 하이브리드 GraphRAG |
+| **Ch03** | `chapters/ch03_modern_agentic_crag_selfrag/` | `AgenticRAGState` 조건부 라우팅, CRAG 관련성 평가/재작성, Self-RAG 반성 루프 & 서킷 브레이커 |
+| **Ch04** | `chapters/ch04_modern_production_graphrag_api/` | Hybrid + GraphRAG + Self-RAG + 캐시 + 트레이스 FastAPI 엔드포인트(`/v1/rag/query`, `/health`) & 워터폴 프로파일링 |

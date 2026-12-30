@@ -112,3 +112,21 @@ services:
       - .env
     stdin_open: true
     tty: true
+
+  # Offline-runnable lecture environment (non-destructive addition)
+  app:
+    build:
+      context: ..
+      dockerfile: dockers/Dockerfile.app
+    container_name: ${PROJECT_NAME:-learn_graphrags_agent}_app
+    profiles:
+      - lecture
+      - all
+    env_file:
+      - .env.docker
+    volumes:
+      - ..:/apps/learn_graphrags_agent
+    working_dir: /apps/learn_graphrags_agent
+    stdin_open: true
+    tty: true
+    command: ["tail", "-f", "/dev/null"]

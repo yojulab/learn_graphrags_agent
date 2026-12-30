@@ -14,6 +14,18 @@
 | **ollama** | `${PROJECT_NAME}_ai_ollama` | `ollama`, `all` | `11434` | Ollama AI 추론(`sam860/exaone-4.0:1.2b-thinking-Q8_0`) 및 임베딩(`bge-m3:567m`) |
 | **langfuse** | `${PROJECT_NAME}_langfuse` | `langfuse`, `all` | `3000` | **Langfuse LLM Observability & Tracing 플랫폼 (자동 초기화 탑재)** |
 | **app_fullstack** | `${PROJECT_NAME}_app_fullstack` | `app`, `all` | - | FastAPI 기반 GraphRAG 에이전트 풀스택 애플리케이션 컨테이너 |
+| **app** | `${PROJECT_NAME}_app` | `lecture`, `all` | - | 오프라인 실습 커리큘럼(`chapters/`) 전용 경량 컨테이너 (`Dockerfile.app`, `.env.docker`) |
+
+### 강의 실습(`lecture` 프로필) 빠른 시작
+```bash
+cd dockers
+./run.sh --profile lecture up -d --build
+./run.sh exec app pytest -v
+```
+
+### 트러블슈팅
+- `.env`가 없는 환경에서는 `.env.docker`가 자동으로 사용되어 오프라인 `lecture` 컨테이너를 즉시 기동할 수 있습니다.
+- `run.sh` 실행 권한이 없는 경우 `chmod +x dockers/run.sh`를 실행하세요.
 
 ---
 
